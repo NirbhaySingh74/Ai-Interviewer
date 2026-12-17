@@ -125,4 +125,3 @@ time{margin-left:auto;background:#eff5ff;color:#42536c;font-size:1.8cqw;border-r
 .password-toggle svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .password-toggle:hover,.password-toggle:focus-visible{color:var(--blue)}
 .password-field input[type=password]+button .slash{display:none}
-.auth .forgot{display:block;width:fit-content;margin:9px 0 0 auto;font-size:14px;color:var(--blue)}

@@ -1,51 +1,84 @@
-# Cadence · AI interview practice
+# AI Interviewer
 
-A Python FastAPI app served by Uvicorn for résumé-based practice interviews. Groq plans questions and evaluates candidate responses. Text mode follows the generated plan. In video mode a Beyond Presence agent conducts the conversation over LiveKit using microphone input. The browser loads LiveKit from jsDelivr on demand.
+Practice a text or video interview based on your résumé and target role. Groq generates questions and evaluates your answers. The final scorecard includes feedback and a practice exercise.
+
+The Streamlit frontend runs the FastAPI application in the same Python process. It uses a Streamlit component to display the existing Jinja2 templates, CSS and browser interactions. No separate backend deployment is needed. The standalone FastAPI entrypoint remains available.
 
 ## Run locally
 
-Use Python 3.13 and uv. Keep your existing .env or copy .env.example to .env and fill in your credentials. Only video needs Beyond Presence. Check provider quotas and pricing before starting a call.
+Use Python 3.13 and uv. Keep your existing `.env` or copy `.env.example` to `.env` if you are starting fresh. Set `GROQ_API_KEY`. Video also needs `BEYOND_PRESENCE_API_KEY` and `BEYOND_PRESENCE_AVATAR_ID`. Check provider quotas and pricing before starting a call.
 
 ```sh
 uv venv --python 3.13
 uv pip install -r requirements.txt
+.venv/bin/streamlit run streamlit_app.py
+```
+
+Open [AI Interviewer on Streamlit](http://localhost:8501). The Streamlit session keeps the signed FastAPI cookie on the server. Reloading the browser tab starts a new Streamlit session. Use the app’s navigation while interviewing.
+
+To use the original standalone FastAPI version instead, run `.venv/bin/python app.py` and open [port 8001](http://127.0.0.1:8001/) or [Swagger](http://127.0.0.1:8001/docs).
+
+## Take an interview
+
+1. Choose **Try Demo** for guest access, **Create Your Account** to register or **Log in**. Registration requires matching passwords of 7 to 256 characters. SQLite stores email addresses and password hashes in `instance/accounts.sqlite3`.
+2. Enter your name and role, then upload a PDF with selectable text. Guests can use the sample AI Engineer profile instead. Both paths call Groq.
+3. Choose text or video. If your plan requires hosted video, open the provider link, end the call there and return to get your score. For embedded video, grant microphone access, enable sound if needed and click **Finish interview**. Retry if the transcript is still processing.
+4. Save or print the scorecard before leaving. Use one interview tab per session. Reloading loses the chat view.
+
+## API and data handling
+
+- `POST /api/prepare` accepts multipart fields `name`, `role` and `resume`. Groq receives the role and up to 14,000 characters extracted from the first six pages. The default upload limit is 5 MB.
+- `POST /api/sample` prepares questions using a synthetic profile.
+- `POST /api/interview` accepts JSON actions `text`, `answer`, `video` and `finish`. An answer includes the zero-based question index and answer text. These endpoints require a guest or account session.
+- Groq evaluates the answers or video transcript. Python averages the knowledge, evidence and clarity ratings. Scores are for practice. Transcription errors can affect them.
+- Active interviews expire after one hour and are cleared on restart. Expired data is purged when new interviews are prepared. Providers may retain submitted data. Beyond Presence receives generated questions and microphone audio. The app attempts to delete the avatar agent after scoring. Abandoned calls can leave agents in the provider account.
+
+## Deploy on Streamlit Community Cloud
+
+1. Push the project to GitHub, including `streamlit_app.py`, `app.py`, `accounts.py`, `templates/`, `static/`, `requirements.txt` and `.streamlit/config.toml`. Keep `.env`, `.streamlit/secrets.toml` and `instance/` private.
+2. In [Community Cloud](https://share.streamlit.io/), create an app, choose the repository and branch, and set **Main file path** to `streamlit_app.py`. Select Python **3.13** under **Advanced settings**.
+3. Add the following as root-level [Streamlit secrets](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management). Replace the placeholders with private values. Generate a unique session secret with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+
+```toml
+GROQ_API_KEY = "your-groq-key"
+GROQ_MODEL = "openai/gpt-oss-120b"
+BEYOND_PRESENCE_API_KEY = "your-beyond-presence-key"
+BEYOND_PRESENCE_AVATAR_ID = "your-avatar-id"
+SESSION_SECRET = "your-random-secret"
+MAX_RESUME_MB = "5"
+INTERVIEW_QUESTION_BUDGET = "8"
+```
+
+4. Deploy and test **Try Demo** with the sample résumé. Verify microphone access and transcript scoring on the deployed origin. The hosted avatar opens in a separate tab. Keep the original app tab open.
+
+**Cloud limitations.** Treat SQLite accounts as temporary on Community Cloud. Local accounts are excluded from Git, and server storage can reset. Use a managed database before promising durable accounts. Running interviews use process memory and end on server restart. The Streamlit entrypoint calls the API internally and does not publish Swagger routes. Guest activity uses your provider quotas. Apply spending and usage limits before sharing widely.
+
+## Alternative deployment with standalone FastAPI
+
+For a [Render FastAPI web service](https://render.com/docs/deploy-fastapi), use Python 3.13 and these commands from the repository root.
+
+**Build**
+
+```sh
+pip install -r requirements.txt
+```
+
+**Start**
+
+```sh
+uvicorn app:app --host 0.0.0.0 --port "$PORT" --workers 1
+```
+
+- Set provider credentials and a long random `SESSION_SECRET` in the host's environment settings. Never commit `.env` or `instance/`. The Uvicorn command uses the host's port directly.
+- Keep one process and one replica while interviews are stored in memory. Restarts end active interviews even with a stable signing secret.
+- Mount persistent storage at the project's `instance/` directory for SQLite or migrate accounts to a managed database. [Render free web services](https://render.com/docs/free) lose local files on restart, redeploy or spin-down. Local accounts do not transfer automatically.
+- Before public access, configure HTTPS and secure cookies, restrict login and guest API usage, isolate PDF processing and schedule provider cleanup. Set spending limits and test microphone access, hosted video and transcript retrieval on the deployed origin.
+
+## Tests
+
+```sh
 .venv/bin/python -m unittest -v
-.venv/bin/python app.py
+node test_chat.cjs
 ```
 
-Open http://127.0.0.1:8001. Interactive API documentation is at http://127.0.0.1:8001/docs. Use a single Uvicorn worker because active interviews live in process memory. Use one tab per browser session. For video, grant microphone access, use Enable sound if needed and click Finish interview after the final answer. Retry scoring if the transcript is still processing.
-
-If your plan requires hosted video, open the provider link in the interview page, end the call there and return to get your score.
-
-## API and data flow
-
-- POST /api/prepare accepts multipart name, role and resume. pypdf extracts up to six pages and 14,000 characters. Groq receives the role and extracted text. The response contains focus and count.
-- POST /api/interview uses the same session cookie and a JSON action. Send text to get the current question, then answer with the zero-based index and answer string. Video uses video to obtain room credentials and finish to retrieve the transcript.
-- Groq evaluates the transcript. Python validates three integer ratings and averages them with equal weights. Scores are subjective practice feedback. Speech recognition errors may affect video scores.
-- Local sessions expire after one hour and are purged on subsequent preparations or server restart. Reloading loses the browser view. Interview answers are held in memory. Account records use SQLite. Remote providers may retain data. A video agent receives generated questions and the service handles audio. The app attempts agent deletion after scoring. Abandoned calls or failed cleanup can leave agents in your Beyond Presence account.
-- Local development only. Add rate limits, isolated PDF processing, scheduled cleanup and shared session storage before hosting publicly.
-
-Tests use synthetic PDFs and simulated providers. For a manual video check, confirm avatar playback, speak a distinct answer and verify the scorecard references it.
-
-## Accounts and guest access
-
-Start at / and choose Try Demo, Create Your Account or Log in. Guest access opens /interview immediately. Choose the sample AI Engineer profile to skip entering personal details. This still calls Groq and video may incur provider charges. Both modes use temporary interviews. Print your results before leaving.
-
-Email and password accounts persist in instance/accounts.sqlite3. Passwords use Werkzeug password hashing. Sessions expire after one hour. A restart signs users out unless SESSION_SECRET is configured. This local prototype does not verify email ownership or provide password recovery. Before public hosting, configure HTTPS, secure cookies, login throttling and usage limits for guest API calls.
-
-## Password reset emails
-
-Set the following keys in your existing .env and restart the app. Use a sender authorized by your email provider. Keep credentials out of source control.
-
-```ini
-APP_HOST=http://127.0.0.1:8001
-SMTP_HOST=smtp.example.com
-SMTP_PORT=587
-SMTP_FROM=sender@example.com
-SMTP_USER=sender@example.com
-SMTP_PASSWORD=your-provider-app-password
-```
-
-Port 587 uses STARTTLS. Port 465 uses implicit TLS. APP_HOST is the trusted base URL for reset links. A localhost link only works on the machine running the app. For other devices, set a reachable HTTPS URL and run Uvicorn on the appropriate internal port.
-
-Open Log in → Forgot password. Links expire after 15 minutes. Only a hash of the reset token is stored. A successful reset invalidates pending links and existing signed-in sessions. Mail is sent in a background task. Check server logs for SMTP errors if delivery fails.
+The Python suite uses synthetic PDFs and simulated AI providers. The JavaScript checks use Node.js. To test a live avatar as a guest, use **Try Demo**.

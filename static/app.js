@@ -177,7 +177,7 @@ if($('sample')) $('sample').onclick=()=>run('Preparing a sample interview…',as
   bubble(plan.focus+'\n\nChoose text or video for your '+count+' questions. Groq processes your answers.')
 })
 $('back').onclick=()=>setup({role:'name',upload:'role',choice:'upload'}[stage],false)
-$('restart').onclick=()=>{if(confirm('Start over and leave this conversation?')) location.replace(location.pathname)}
+$('restart').onclick=()=>{if(confirm('Start over and leave this conversation?')) restartInterview()}
 
 async function run(message,fn){
   if(busy) return
@@ -198,9 +198,19 @@ async function run(message,fn){
     if(!$('reply').hidden) answer.focus()
   }
 }
+function restartInterview(){
+  if(window.interviewHost) return window.interviewHost.restart()
+  location.reload()
+}
 async function post(data){
   const form=data instanceof FormData
-  const r=await fetch(form?'/api/prepare':data.action==='sample'?'/api/sample':'/api/interview',{
+  const path=form?'/api/prepare':data.action==='sample'?'/api/sample':'/api/interview'
+  if(window.interviewHost){
+    const result=await window.interviewHost.post(path,data)
+    if(result.error) throw Error(result.error)
+    return result
+  }
+  const r=await fetch(path,{
     method:'POST',headers:form?{}:{'Content-Type':'application/json'},
     body:form?data:JSON.stringify(data)
   })

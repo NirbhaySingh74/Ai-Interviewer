@@ -1,8 +1,8 @@
+import hashlib
 import os
 import re
 import sqlite3
 from contextlib import closing, contextmanager
-from recovery import fingerprint, install_recovery
 from starlette.concurrency import run_in_threadpool
 from urllib.parse import urlsplit
 
@@ -10,6 +10,10 @@ from fastapi import Form, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.exceptions import HTTPException
 from werkzeug.security import check_password_hash, generate_password_hash
+
+
+def fingerprint(value):
+    return hashlib.sha256(value.encode()).hexdigest()
 
 
 class BodyLimit:
@@ -41,7 +45,6 @@ def install_accounts(app, sessions, lock, templates, instance, max_bytes):
         os.makedirs(instance, mode=0o700, exist_ok=True)
         with closing(sqlite3.connect(app.state.accounts)) as db, db:
             db.execute('CREATE TABLE IF NOT EXISTS accounts (email TEXT PRIMARY KEY, digest TEXT NOT NULL)')
-            db.execute('CREATE TABLE IF NOT EXISTS resets (token_hash TEXT PRIMARY KEY, email TEXT, created INTEGER, client TEXT)')
             yield db
 
     def session_valid(identity, version):
@@ -57,7 +60,6 @@ def install_accounts(app, sessions, lock, templates, instance, max_bytes):
         if identity:
             session['identity'] = identity
 
-    install_recovery(app, templates, database, switch_user)
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
