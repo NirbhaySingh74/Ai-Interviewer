@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ 'Create account' if register else 'Log in' }} · AI Interviewer</title><link rel="stylesheet" href="/static/home.css?v=reset1"></head>
+<body class="auth">
+<main>
+{% include 'brand.html' %}
+<h1>{{ 'Create your account' if register else 'Welcome back' }}</h1>
+<form method="post">
+<label>Email address<input name="email" type="email" required autocomplete="email" maxlength="254" value="{{ email }}" placeholder="you@example.com"></label>
+{% include 'password_fields.html' %}
+{% if not register %}<a class="forgot" href="/forgot-password">Forgot password?</a>{% endif %}
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<button>{{ 'Create account' if register else 'Log in' }}</button>
+</form>
+<p>{% if register %}Already registered? <a href="/login">Log in</a>{% else %}New to AI Interviewer? <a href="/register">Create an account</a>{% endif %}</p>
+<form action="/guest" method="post"><button class="outline">Continue as guest →</button></form>
+</main></body></html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Interviewer · Personalized Mock Interviews</title><link rel="stylesheet" href="/static/home.css"></head>
+<body id="home">
+{% macro start(secondary=false) %}
+{% if session.identity %}<a class="btn" href="/interview">Open Interview →</a>
+{% else %}<form method="post" action="/guest"><button class="{{ 'outline' if secondary else '' }}" title="Continue as guest">Try Demo{% if not secondary %} <span>→</span>{% endif %}</button></form>{% endif %}
+{% endmacro %}
+<header><nav>
+{% include 'brand.html' %}
+<div class="menu"><a href="#home">Home</a><a href="#how">How It Works</a><a href="#formats">Features</a><a href="#results">Why AI Interviewer</a></div>
+<div class="actions">
+{% if session.identity %}<form action="/logout" method="post"><button class="outline">{{ 'Exit guest mode' if session.identity=='guest' else 'Log out' }}</button></form>
+{% else %}<a href="/login" class="btn outline login">Log in</a>{% endif %}
+{{ start() }}
+</div>
+</nav></header>
+<main>
+<div class="banner">
+<section class="hero">
+<div>
+<small>AI-POWERED MOCK INTERVIEWS</small>
+<h1>Your Next<br>Opportunity<br>Starts With <em>One<br>Interview.</em></h1>
+<p>Practice smarter, prepare better, and discover what you’re missing. AI Interviewer conducts personalized mock interviews based on your resume and target job role, then delivers actionable feedback to help you become job-ready.</p>
+<div class="actions">
+{% if not session.identity %}<a class="btn" href="/register">Create Your Account <span>→</span></a>{% endif %}
+{{ start(true) }}
+</div>
+<aside>5-minute practice goal. Personalized feedback. A clearer path to your dream job.</aside>
+</div>
+<figure class="preview" aria-label="Example AI interview session">
+<div class="top"><i></i>AI Interview Session <time>04:32</time></div>
+<div class="screens">
+<div class="screen">
+<svg viewBox="0 0 408 328" aria-hidden="true">
+<circle cx="204" cy="125" r="48" fill="#dbe9ff"/>
+<path d="M81 328a124 124 0 0 1 246 0" fill="#344155"/>
+<path d="M170 106V89a34 34 0 0 1 68 0v17" fill="none" stroke="#8fc6ff" stroke-width="7"/>
+<path d="M174 94v25q-8-2-8-13zm60 0v25q8-2 8-13z" fill="#8fc6ff"/>
+<g fill="#19283e"><circle cx="189" cy="125" r="6.5"/><circle cx="219" cy="125" r="6.5"/></g>
+</svg><span>AI Interviewer</span></div>
+<div class="screen candidate">
+<svg viewBox="0 0 408 328" aria-hidden="true"><circle cx="204" cy="134" r="42" fill="#e2e8f2"/><ellipse cx="204" cy="322" rx="108" ry="73" fill="#64748b"/></svg>
+<span>Candidate</span></div>
+</div>
+<div class="prompt"><strong>QUESTION 2 OF 3</strong>Tell me about a challenging project you've worked on.</div>
+<div class="live">Interview in progress</div>
+<div class="score">Overall Score<strong>85/100</strong></div>
+</figure>
+</section>
+</div>
+<section id="how">
+<small>HOW IT WORKS</small><h2>From résumé to feedback</h2>
+<div class="steps">
+<div><b>01</b><h3>Meet Priya</h3><p>Share your name, target role and PDF résumé in chat. Guests can also start with a sample profile.</p></div>
+<div><b>02</b><h3>Answer your questions</h3><p>Practise explaining your own projects, decisions and trade-offs in a text or video interview.</p></div>
+<div><b>03</b><h3>Review your results</h3><p>See how your answers scored and get a specific exercise for your next practice session.</p></div>
+</div>
+</section>
+<section id="formats">
+<small>FEATURES</small><h2>Type it out or talk it through</h2>
+<div class="pair">
+<div><svg viewBox="0 0 24 24"><path d="M3 4h18v14H9l-6 4zM8 9h8m-8 4h5"/></svg><h3>Text interview</h3><p>Take your time to structure an answer. Read earlier questions and refine your wording before you send.</p><strong>Keyboard only</strong></div>
+<div><svg viewBox="0 0 24 24"><rect x="2" y="5" width="13" height="14" rx="3"/><path d="m15 10 7-4v12l-7-4"/></svg><h3>Video interview</h3><p>Speak with a Beyond Presence avatar and practice answering on the spot. Feedback uses your transcript.</p><strong>Microphone required</strong></div>
+</div>
+</section>
+<section id="results">
+<div><small>WHY AI INTERVIEWER · SAMPLE RESULTS</small><h2>Know what to practice next.</h2><p>You explained how you measured retrieval quality. Make the impact clearer by comparing results before and after the change.</p></div>
+<div class="metrics"><strong>85 <span>/ 100</span></strong>
+{% for label,score in [('Knowledge',90), ('Evidence',81), ('Clarity',84)] %}
+<label>{{label}} <span>{{score}}</span><progress max="100" value="{{score}}"></progress></label>
+{% endfor %}</div>
+</section>
+<section id="faq"><small>FAQ</small><h2>Before you start</h2>
+<details><summary>Can I try the app without signing up?</summary><p>Yes. Select Try Demo to continue as a guest and choose the sample AI Engineer résumé in chat. You can also use your own PDF.</p></details>
+<details><summary>What happens to my résumé and answers?</summary><p>Groq processes extracted résumé text and answers. For video, Beyond Presence receives the questions and microphone audio. Use the sample profile if you prefer to keep your résumé private.</p></details>
+<details><summary>Can I keep my results?</summary><p>Choose Save or print on your scorecard before leaving. Interviews are temporary for both registered users and guests.</p></details>
+<details><summary>Do I need a camera?</summary><p>No. Video uses your microphone and shows the interviewer’s avatar. Video provider charges may apply. Text requires neither camera nor microphone.</p></details>
+</section>
+<section class="final"><h2>Ready for your first question?</h2>{{ start() }}</section>
+</main>
+<footer>{% include 'brand.html' %}<a href="#">Back to top ↑</a></footer>
+</body></html>

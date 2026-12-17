@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>AI Interviewer · Priya</title>
+<link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/app.js"></script>
+</head>
+<body>
+<main>
+<header>
+  <a href="/" aria-label="Home" class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6zM12 2v4m0 12v4M2 12h4m12 0h4"/><circle cx="12" cy="12" r="1.6" fill="white"/></svg></a>
+  <div><h1>AI Interviewer</h1><small id="presence">Priya is online</small></div>
+  <div class="guest"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span id="guest">{{ 'Guest' if session.identity == 'guest' else session.identity }}</span></div>
+  <form action="/logout" method="post"><button class="link">{{ 'Exit' if session.identity == 'guest' else 'Log out' }}</button></form>
+</header>
+<section id="conversation" tabindex="0" aria-label="Interview conversation">
+  <div id="intro">
+    <p>Practise an interview tailored to your résumé and target role. Choose text or video after setup.</p>
+    <div class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="step">Interview setup · Step 1 of 3</span></div>
+  </div>
+  <div id="history" role="log" aria-live="polite"></div>
+  {% if session.identity == 'guest' %}<button class="secondary" id="sample">Try a sample AI Engineer résumé →</button>{% endif %}
+</section>
+<section hidden id="call">
+  <div hidden id="hosted">
+    <h2>Video interview with Priya</h2>
+    <p>This plan opens the avatar in a separate Beyond Presence tab. Allow microphone access there. Keep the link private and this tab open.</p>
+    <a id="openCall" target="_blank" rel="noopener noreferrer">Open video interview ↗</a>
+    <p>End the call there, then return here to score your answers.</p>
+  </div>
+  <div id="tracks"></div><p id="status" role="status">Connecting to Priya…</p>
+  <div class="row"><button class="secondary" id="audio">Enable sound</button><button id="finish">Finish interview</button></div>
+  <button hidden class="link" id="switchText">Switch to text interview</button>
+</section>
+<section hidden id="report" tabindex="-1">
+  <small>Interview results</small><h2 id="role"></h2>
+  <div class="summary"><div id="ring"><strong id="total"></strong>out of 100</div><div id="scores"></div></div>
+  <h3>Feedback</h3><p id="feedback"></p><h3>What to practise</h3><p id="practice"></p>
+  <div class="row"><button class="secondary" onclick="window.print()">Save or print</button><button onclick="location.reload()">Practise again</button></div>
+</section>
+<footer>
+  <div role="status" id="notice"></div>
+  <div class="tools" hidden id="tools"><button id="back" class="link">← Back</button><span id="counter"></span><button id="restart" class="link">Start over</button></div>
+  <form id="reply">
+    <textarea id="answer" rows="1" required maxlength="100" placeholder="Type your name and press Enter" aria-label="Your name" enterkeyhint="send"></textarea>
+    <button id="send" aria-label="Send message"><svg viewBox="0 0 24 24"><path d="M12 21V3m-8 8 8-8 8 8"/></svg></button>
+  </form>
+  <form hidden id="upload" class="row">
+    <label><span id="filename">Choose résumé PDF</span><input type="file" id="pdf" required accept=".pdf,application/pdf" aria-label="Choose résumé PDF"></label>
+    <button>Analyse résumé</button>
+  </form>
+  <div hidden id="choice">
+    <div class="row">
+      <button id="textMode" class="secondary"><svg viewBox="0 0 24 24"><path d="M3 4h18v14H9l-6 4zM8 9h8m-8 4h5"/></svg>Text interview</button>
+      <button id="videoMode"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="13" height="14" rx="3"/><path d="m15 10 7-4v12l-7-4"/></svg>Video interview</button>
+    </div>
+    <p>Video shares questions and microphone audio with Beyond Presence. Charges may apply.</p>
+  </div>
+</footer>
+</main>
+</body></html>
